@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Dices, RefreshCw, Sparkles, Wand2 } from 'lucide-react';
+import { AlertTriangle, Dices, RefreshCw, Sparkles, Volume2, Wand2 } from 'lucide-react';
 import {
   EXCUSES,
   GENERATOR_ADJECTIVES,
@@ -7,12 +7,21 @@ import {
   GENERATOR_SLOGANS,
   UNLUCKY_VERDICTS,
 } from '../data/siteContent';
-import type { BotMood } from '../types/store';
+import { FaceSticker, STICKER_COLLECTION } from './ReactionStickers';
+import type { BotMood, StickerExpression } from '../types/store';
 
 interface ChaosRoomPageProps {
   onBumpRage: (amount: number) => void;
   onNotify: (message: string, tone?: 'default' | 'warning' | 'success' | 'sass') => void;
   onBotSpeak: (message: string, mood: BotMood) => void;
+  onTriggerSticker: (
+    expression: StickerExpression,
+    quote?: string,
+    caption?: string,
+    comicWord?: string
+  ) => void;
+  onTriggerGlitch: () => void;
+  onPlayMysterySound: () => void;
 }
 
 interface GeneratedProduct {
@@ -45,9 +54,13 @@ export function ChaosRoomPage({
   onBumpRage,
   onNotify,
   onBotSpeak,
+  onTriggerSticker,
+  onTriggerGlitch,
+  onPlayMysterySound,
 }: ChaosRoomPageProps) {
   const [excuse, setExcuse] = useState(EXCUSES[0]);
   const [product, setProduct] = useState<GeneratedProduct>(() => makeRandomProduct());
+  const [selectedSticker, setSelectedSticker] = useState<StickerExpression>('confused');
 
   const [rolling, setRolling] = useState(false);
   const [rollProgress, setRollProgress] = useState(0);
@@ -62,6 +75,16 @@ export function ChaosRoomPage({
   const [dodgesRemaining, setDodgesRemaining] = useState(2);
   const [caughtCount, setCaughtCount] = useState(0);
 
+  const rollSurpriseSticker = () => {
+    const pick =
+      STICKER_COLLECTION[Math.floor(Math.random() * STICKER_COLLECTION.length)];
+    setSelectedSticker(pick.id);
+    const quote = Math.random() > 0.5 ? pick.defaultQuote : pick.altQuote;
+    onTriggerSticker(pick.id, quote, `${pick.label} unlocked!`);
+    onBumpRage(2);
+    onBotSpeak(`${pick.label}: "${quote}"`, 'smug');
+  };
+
   const rollExcuse = () => {
     const next = EXCUSES[Math.floor(Math.random() * EXCUSES.length)];
     setExcuse(next);
@@ -74,6 +97,7 @@ export function ChaosRoomPage({
     setProduct(created);
     onBumpRage(3);
     onBotSpeak(`Behold: ${created.name}. Completely useless.`, 'suspicious');
+    onTriggerSticker('overexcited', 'OOOH shiny regret!', created.name);
   };
 
   const testLuck = () => {
@@ -100,6 +124,11 @@ export function ChaosRoomPage({
       onBumpRage(score >= 70 ? 10 : 4);
       onBotSpeak(`Unluckiness score: ${score}%. ${verdict.title}.`, score >= 70 ? 'shocked' : 'smug');
       onNotify(`You scored ${score}% unlucky: ${verdict.title}.`, 'sass');
+      onTriggerSticker(
+        score >= 70 ? 'angry' : score >= 45 ? 'disappointed' : 'celebration',
+        score >= 70 ? 'Thamba zara!' : score >= 45 ? 'Main toh thak gaya.' : 'Whoa lucky!',
+        `${score}% Unlucky`
+      );
     }, 760);
   };
 
@@ -118,23 +147,99 @@ export function ChaosRoomPage({
     onBumpRage(5);
     onNotify('Fine, you caught the button. Feel accomplished?', 'success');
     onBotSpeak(`Patience wins. Total button captures: ${caughtCount + 1}.`, 'celebrating');
+    onTriggerSticker('laughing', 'Bas kar bhai!', 'Button captured!');
   };
 
   return (
-    <div className="w-full paper-surface border-b border-plum/15 py-14 lg:py-20">
+    <div className="w-full paper-surface border-b border-navy/15 py-14 lg:py-20">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-8 space-y-12">
-        <div className="space-y-3 max-w-2xl">
-          <p className="font-mono text-xs text-mocha uppercase tracking-wider">
-            Page 06 · The Chaos Room — Secret Experiments
-          </p>
-          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-plum leading-tight">
-            Zero productivity. Pure experimental inconvenience.
-          </h1>
-          <p className="text-sm sm:text-base text-plum/80 leading-relaxed">
-            Welcome to the lab where we test excuses, invent campus merchandise
-            that should not exist, and scientifically estimate your misfortune.
-          </p>
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="space-y-3 max-w-2xl">
+            <p className="font-mono text-xs text-navy uppercase tracking-wider">
+              Page 06 · The Chaos Room — Secret Experiments
+            </p>
+            <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-navy leading-tight">
+              Zero productivity. Pure experimental inconvenience.
+            </h1>
+            <p className="text-sm sm:text-base text-plum/80 leading-relaxed">
+              Welcome to the lab where we test excuses, collect expressive face
+              stickers, invent campus merch, and estimate your misfortune.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
+            <button
+              type="button"
+              onClick={rollSurpriseSticker}
+              className="inline-flex items-center justify-center gap-2 bg-mustard hover:bg-coral text-navy border-2 border-navy sticker-shadow-sm px-4 py-3 rounded-md font-display text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Sparkles className="w-4 h-4 shrink-0" />
+              <span>Surprise Sticker</span>
+            </button>
+            <button
+              type="button"
+              onClick={onPlayMysterySound}
+              className="inline-flex items-center justify-center gap-2 bg-teal hover:bg-navy text-navy hover:text-cream border-2 border-navy sticker-shadow-sm px-4 py-3 rounded-md font-display text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Volume2 className="w-4 h-4 shrink-0" />
+              <span>Mystery Sound</span>
+            </button>
+            <button
+              type="button"
+              onClick={onTriggerGlitch}
+              className="inline-flex items-center justify-center gap-2 bg-coral hover:bg-navy text-navy hover:text-mustard border-2 border-navy sticker-shadow-sm px-4 py-3 rounded-md font-display text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>Trigger Glitch</span>
+            </button>
+          </div>
         </div>
+
+        {/* Reaction Sticker Wall / Gallery */}
+        <section className="bg-cream-light border-2 border-navy rounded-xl p-6 sm:p-8 space-y-6 sticker-shadow">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-navy/15 pb-4">
+            <div>
+              <p className="font-mono text-xs text-navy uppercase">
+                Reaction Gallery · Original Cast ({STICKER_COLLECTION.length})
+              </p>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-navy mt-1">
+                The Face Reaction Sticker Wall
+              </h2>
+            </div>
+            <p className="text-xs text-mocha">
+              Click any sticker to fire its comic reaction popup.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7 gap-4">
+            {STICKER_COLLECTION.map((item) => {
+              const active = selectedSticker === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedSticker(item.id);
+                    onTriggerSticker(item.id, item.defaultQuote, item.label);
+                    onBumpRage(1);
+                  }}
+                  className={`group flex flex-col items-center gap-2 p-3.5 rounded-xl border-2 transition-transform duration-150 cursor-pointer hover:-translate-y-1 hover:rotate-2 ${
+                    active
+                      ? 'bg-mustard/40 border-navy sticker-shadow-sm'
+                      : 'bg-cream border-navy/25 hover:border-navy'
+                  }`}
+                >
+                  <FaceSticker expression={item.id} size={64} />
+                  <span className="font-display text-xs font-bold text-navy text-center leading-tight">
+                    {item.label}
+                  </span>
+                  <span className="font-mono text-[10px] text-mocha text-center leading-tight">
+                    &ldquo;{item.defaultQuote}&rdquo;
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch">
           {/* 1. Random Excuse Generator */}

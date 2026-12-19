@@ -2,23 +2,46 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AboutPage } from './components/AboutPage';
 import { ChaosRoomPage } from './components/ChaosRoomPage';
 import { CheckoutModal } from './components/CheckoutModal';
+import { DramaticMomentOverlay } from './components/DramaticMomentOverlay';
 import { Header } from './components/Header';
 import { HomePage } from './components/HomePage';
 import { DramaticPopup, SecretModal, ToastStack } from './components/Overlays';
+import {
+  GLITCH_MESSAGES,
+  SystemGlitchAlert,
+  type GlitchErrorBanner,
+} from './components/GlitchSystem';
 import { ProductsSection } from './components/ProductsSection';
 import { RegretBot } from './components/RegretBot';
+import {
+  FloatingStickerPopup,
+  STICKER_COLLECTION,
+  STICKER_MAP,
+} from './components/ReactionStickers';
 import { ShoppingBagSection } from './components/ShoppingBagSection';
 import { SiteFooter } from './components/SiteFooter';
+import { SoundControl } from './components/SoundControl';
 import { SupportPage } from './components/SupportPage';
 import { COUPONS, DRAMATIC_POPUPS, PRODUCTS } from './data/catalog';
+import {
+  playRandomFunnySound,
+  playSoundEffect,
+  unlockAudioContext,
+  type SoundEffectId,
+} from './lib/soundEffects';
 import type {
   BotMood,
   CartItem,
   CheckoutStep,
   CompletedOrder,
+  DramaticMoment,
   DramaticPopupData,
   PageId,
   Product,
+  SoundIntensity,
+  SoundSettings,
+  StickerExpression,
+  StickerReaction,
   ToastItem,
 } from './types/store';
 
@@ -30,7 +53,32 @@ interface PersistedState {
   couponCode: string | null;
   rageLevel: number;
   secretUnlocked: boolean;
+  soundVolume?: number;
+  soundIntensity?: SoundIntensity;
 }
+
+const WAIT_FOR_IT_REVEALS = [
+  {
+    headline: 'CEO HAS LOST IT.',
+    subline: 'He tried adding a 4th checkout step just for the dramatic tension.',
+  },
+  {
+    headline: 'YEH KYA SCENE HAI?',
+    subline: 'Our server briefly forgot we do not actually sell anything.',
+  },
+  {
+    headline: 'THIS IS NOT A DRILL.',
+    subline: 'Actually yes, it is. Nobody ordered the hoodie yet.',
+  },
+  {
+    headline: 'DOKYALA TAAP!',
+    subline: 'The intern rotated the pricing database by 90 degrees.',
+  },
+  {
+    headline: 'CEO KI HALAT KHARAB HAI.',
+    subline: 'Please send chai, biscuits, and one working coupon code.',
+  },
+];
 
 function readPageFromHash(): PageId {
   const cleaned = window.location.hash.replace(/^#\/?/, '').toLowerCase();
@@ -105,6 +153,30 @@ export default function App() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const toastIdRef = useRef(1);
 
+  const [stickerReaction, setStickerReaction] = useState<StickerReaction | null>(null);
+  const stickerIdRef = useRef(1);
+  const stickerTimerRef = useRef<number | null>(null);
+
+  const [glitchBanner, setGlitchBanner] = useState<GlitchErrorBanner | null>(null);
+  const [glitchActive, setGlitchActive] = useState(false);
+  const glitchIdRef = useRef(1);
+
+  // Sound is ALWAYS OFF by default — never autoplays on load
+  const [soundSettings, setSoundSettings] = useState<SoundSettings>({
+    enabled: false,
+    volume: 0.7,
+    intensity: 'medium',
+  });
+  const soundRef = useRef(soundSettings);
+  useEffect(() => {
+    soundRef.current = soundSettings;
+  }, [soundSettings]);
+
+  const [activeMoment, setActiveMoment] = useState<DramaticMoment | null>(null);
+  const momentIdRef = useRef(1);
+  const momentTimerRef = useRef<number | null>(null);
+  const survivalTriggeredRef = useRef(false);
+
   // Sync browser back/forward with hash routes
   useEffect(() => {
     const onHashChange = () => {
@@ -150,6 +222,57 @@ export default function App() {
     setBotMood(mood);
   }, []);
 
+  const playSound = useCallback((effect: SoundEffectId) => {
+    playSoundEffect(effect, soundRef.current);
+  }, []);
+
+  const showDramaticMoment = useCallback(
+    (payload: Omit<DramaticMoment, 'id'>, durationMs = 3600) => {
+      const id = momentIdRef.current++;
+      if (momentTimerRef.current) {
+        window.clearTimeout(momentTimerRef.current);
+      }
+      setActiveMoment({ id, ...payload });
+      if (durationMs > 0) {
+        momentTimerRef.current = window.setTimeout(() => {
+          setActiveMoment((prev) => (prev?.id === id ? null : prev));
+        }, durationMs);
+      }
+    },
+    []
+  );
+
+  const triggerSticker = useCallback(
+    (
+      expression: StickerExpression,
+      quote?: string,
+      caption?: string,
+      isEdgePeek = false,
+      comicWord?: string
+    ) => {
+      const meta = STICKER_MAP[expression] ?? STICKER_MAP.confused;
+      const id = stickerIdRef.current++;
+      if (stickerTimerRef.current) {
+        window.clearTimeout(stickerTimerRef.current);
+      }
+      setStickerReaction({
+        id,
+        expression,
+        quote: quote ?? meta.defaultQuote,
+        caption: caption ?? meta.label,
+        comicWord,
+        isEdgePeek,
+      });
+      stickerTimerRef.current = window.setTimeout(
+        () => {
+          setStickerReaction((prev) => (prev?.id === id ? null : prev));
+        },
+        isEdgePeek ? 5200 : 3600
+      );
+    },
+    []
+  );
+
   const navigate = useCallback(
     (page: PageId) => {
       setCurrentPage(page);
@@ -158,17 +281,21 @@ export default function App() {
 
       if (page === 'bag') {
         botSpeak("Let's review your questionable decisions.", 'suspicious');
+        triggerSticker('side-eye', 'Bro, seriously?', 'Inspecting your bag');
       } else if (page === 'support') {
         botSpeak('Nobody knows anything here. Welcome!', 'smug');
+        triggerSticker('deadpan', 'Nobody knows anything.', 'Support desk');
       } else if (page === 'chaos') {
         botSpeak('Finally, the fun part. Good luck.', 'celebrating');
+        triggerSticker('confused', 'KAY KARTOY RE?', 'Entered Chaos Room');
       } else if (page === 'about') {
         botSpeak('Yes, our CEO is genuinely that confused.', 'bored');
+        triggerSticker('disappointed', 'Main toh thak gaya.', 'Reading our excuses');
       } else if (page === 'shop') {
         botSpeak('Try not to buy the hoodie. Actually, try it.', 'judging');
       }
     },
-    [botSpeak]
+    [botSpeak, triggerSticker]
   );
 
   const triggerDramaticPopup = useCallback(() => {
@@ -176,8 +303,95 @@ export default function App() {
     popupCursorRef.current += 1;
     setActivePopup(popup);
     bumpRage(6);
+    playSound('pop');
     botSpeak('Management would like a quick awkward word with you.', 'suspicious');
-  }, [bumpRage, botSpeak]);
+    triggerSticker('angry', 'Thamba zara!', 'Management alert', false, 'BAAPRE!');
+  }, [bumpRage, botSpeak, triggerSticker, playSound]);
+
+  const triggerGlitch = useCallback(() => {
+    const template = GLITCH_MESSAGES[glitchIdRef.current % GLITCH_MESSAGES.length];
+    const id = glitchIdRef.current++;
+    setGlitchActive(true);
+    setGlitchBanner({ id, ...template });
+    bumpRage(5);
+    playSound('recordScratch');
+    botSpeak('Uh oh. The intern unplugged the CSS again.', 'shocked');
+    triggerSticker('shocked', 'AREY BAAPRE!', template.code, false, 'OH NO!');
+    window.setTimeout(() => setGlitchActive(false), 1600);
+    window.setTimeout(() => {
+      setGlitchBanner((prev) => (prev?.id === id ? null : prev));
+    }, 4400);
+  }, [bumpRage, botSpeak, triggerSticker, playSound]);
+
+  const triggerWaitForIt = useCallback(() => {
+    const reveal =
+      WAIT_FOR_IT_REVEALS[Math.floor(Math.random() * WAIT_FOR_IT_REVEALS.length)];
+    playSound('suspense');
+    showDramaticMoment(
+      {
+        kind: 'wait-for-it',
+        kicker: 'Incoming Announcement',
+        headline: 'WAIT FOR IT...',
+        subline: 'Brace yourself. Something completely unnecessary is about to drop.',
+        revealHeadline: reveal.headline,
+        revealSubline: reveal.subline,
+        expression: 'fainting',
+        tone: 'navy',
+      },
+      5000
+    );
+  }, [playSound, showDramaticMoment]);
+
+  const handlePlayMysterySound = useCallback(() => {
+    if (!soundRef.current.enabled) {
+      unlockAudioContext();
+      setSoundSettings((prev) => {
+        const next = { ...prev, enabled: true };
+        soundRef.current = next;
+        playRandomFunnySound(next);
+        return next;
+      });
+      pushToast('Sound turned ON! Mystery chaos deployed.', 'sass');
+    } else {
+      const picked = playRandomFunnySound(soundRef.current);
+      if (picked) {
+        pushToast(`Mystery sound deployed: ${picked}`, 'sass');
+      }
+    }
+    triggerSticker('overexcited', 'BHAI, BAS KAR!', 'Mystery sound button', false, 'BOOM!');
+  }, [pushToast, triggerSticker]);
+
+  // Occasional rare automatic fake technical glitch (~48s, non-blocking)
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (checkoutStep === 0 && !activePopup && !secretModalOpen && !activeMoment) {
+        triggerGlitch();
+      }
+    }, 48000);
+    return () => window.clearInterval(timer);
+  }, [checkoutStep, activePopup, secretModalOpen, activeMoment, triggerGlitch]);
+
+  // Occasional "WAIT FOR IT..." dramatic reveal (~72s, non-blocking)
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (checkoutStep === 0 && !activePopup && !secretModalOpen && !activeMoment) {
+        triggerWaitForIt();
+      }
+    }, 72000);
+    return () => window.clearInterval(timer);
+  }, [checkoutStep, activePopup, secretModalOpen, activeMoment, triggerWaitForIt]);
+
+  // Periodic random sticker peeking from screen edge while staying on the site
+  useEffect(() => {
+    const peekTimer = window.setInterval(() => {
+      if (checkoutStep === 0 && !activePopup && !secretModalOpen) {
+        const pick =
+          STICKER_COLLECTION[Math.floor(Math.random() * STICKER_COLLECTION.length)];
+        triggerSticker(pick.id, pick.altQuote, 'Just checking on you', true);
+      }
+    }, 32000);
+    return () => window.clearInterval(peekTimer);
+  }, [checkoutStep, activePopup, secretModalOpen, triggerSticker]);
 
   // One gentle, dismissible dwell popup after 22s (never on arrival)
   useEffect(() => {
@@ -261,53 +475,121 @@ export default function App() {
     });
 
     bumpRage(9);
+    playSound('cashRegister');
     pushToast(product.addMessage, 'sass');
 
-    if (newCount > 3) {
+    if (newCount >= 3 && !survivalTriggeredRef.current) {
+      survivalTriggeredRef.current = true;
+      botSpeak('Bro is genuinely shopping for survival right now.', 'celebrating');
+      playSound('laugh');
+      showDramaticMoment(
+        {
+          kind: 'survival-shopping',
+          kicker: 'Cart Overload · 3+ Items',
+          headline: 'BRO IS SHOPPING FOR SURVIVAL.',
+          subline: 'AREY BAAPRE! Budget officially left the building. Regret Bot is laughing.',
+          expression: 'laughing',
+          tone: 'navy',
+        },
+        3400
+      );
+    } else if (newCount > 3) {
       botSpeak('Budget? Never heard of her?', 'shocked');
+      playSound('laugh');
+      triggerSticker('laughing', 'Not again!', `${newCount} items in bag`, false, 'OH MY GODDD!');
+    } else if (newCount > 1) {
+      botSpeak(product.botReaction, 'judging');
+      triggerSticker('laughing', 'Yeh kya decision tha?', product.name, false, 'BRO WHAT?!');
     } else {
       botSpeak(product.botReaction, 'judging');
+      triggerSticker('shocked', 'AREY BAAPRE!', product.name, false, 'BAAPRE!');
     }
   };
 
   const handleUpdateQty = (productId: string, delta: number) => {
     const product = PRODUCTS.find((p) => p.id === productId);
-    setCart((prev) =>
-      prev
-        .map((item) =>
-          item.productId === productId
-            ? { ...item, quantity: item.quantity + delta }
-            : item
-        )
-        .filter((item) => item.quantity > 0)
-    );
+    const nextCart = cart
+      .map((item) =>
+        item.productId === productId
+          ? { ...item, quantity: item.quantity + delta }
+          : item
+      )
+      .filter((item) => item.quantity > 0);
+    const nextCount = nextCart.reduce((s, i) => s + i.quantity, 0);
+    setCart(nextCart);
+
+    if (nextCount < 3) {
+      survivalTriggeredRef.current = false;
+    }
 
     if (delta > 0) {
       bumpRage(4);
+      playSound('cashRegister');
       pushToast(`More problems added (${product?.name ?? 'item'}).`, 'default');
       botSpeak('Doubling down on a questionable choice. Respect.', 'smug');
+      triggerSticker('laughing', 'Bas kar bhai!', 'Quantity increased', false, 'BOLD!');
+    } else if (nextCount === 0) {
+      bumpRage(2);
+      playSound('sadViolin');
+      botSpeak('Itna bhi kya gussa? Empty cart again.', 'judging');
+      showDramaticMoment(
+        {
+          kind: 'last-removed',
+          kicker: 'Final Item Abandoned',
+          headline: 'ITNA BHI KYA GUSSA?',
+          subline: 'Your bag is officially empty. Even the cardboard box is crying.',
+          expression: 'crying',
+          tone: 'teal',
+        },
+        3400
+      );
     } else {
       bumpRage(-2);
+      playSound('sadViolin');
       pushToast('Slightly less regret recorded.', 'success');
       botSpeak('Growth! Tiny, reversible growth.', 'celebrating');
+      triggerSticker('crying', 'Leaving me already?', 'Quantity lowered', false, 'OUCH!');
     }
   };
 
   const handleRemoveItem = (productId: string) => {
     const product = PRODUCTS.find((p) => p.id === productId);
-    setCart((prev) => prev.filter((item) => item.productId !== productId));
+    const nextCart = cart.filter((item) => item.productId !== productId);
+    const nextCount = nextCart.reduce((s, i) => s + i.quantity, 0);
+    setCart(nextCart);
+    if (nextCount < 3) {
+      survivalTriggeredRef.current = false;
+    }
     bumpRage(3);
+    playSound('sadViolin');
     pushToast(
       `Removed ${product?.name ?? 'item'}. Your conscience feels lighter.`,
       'warning'
     );
-    botSpeak('Smart retreat. Do not look back.', 'smug');
+    if (nextCount === 0) {
+      botSpeak('Itna bhi kya gussa? Come back soon.', 'judging');
+      showDramaticMoment(
+        {
+          kind: 'last-removed',
+          kicker: 'Final Item Abandoned',
+          headline: 'ITNA BHI KYA GUSSA?',
+          subline: 'Not a single questionable decision left in your bag.',
+          expression: 'crying',
+          tone: 'teal',
+        },
+        3400
+      );
+    } else {
+      botSpeak('Smart retreat. Do not look back.', 'smug');
+      triggerSticker('crying', 'Main toh thak gaya.', 'Item removed', false, 'SAD!');
+    }
   };
 
   const handleApplyCoupon = (rawCode: string): { ok: boolean; message: string } => {
     const clean = rawCode.trim().toUpperCase();
     if (!clean) {
       bumpRage(4);
+      playSound('errorBuzzer');
       return {
         ok: false,
         message: 'You typed literally nothing. Bold coupon attempt.',
@@ -316,7 +598,19 @@ export default function App() {
     const found = COUPONS[clean];
     if (!found) {
       bumpRage(7);
+      playSound('errorBuzzer');
       botSpeak(`"${clean}" is not real. Try REGRET100, WHYNOT, or NOREFUNDS.`, 'judging');
+      showDramaticMoment(
+        {
+          kind: 'invalid-coupon',
+          kicker: 'ERR_FAKE_COUPON · 403',
+          headline: 'NICE TRY. KYA CHAL RAHA HAI?',
+          subline: `"${clean}" is completely imaginary. Our deadpan department is unimpressed.`,
+          expression: 'deadpan',
+          tone: 'coral',
+        },
+        3400
+      );
       return {
         ok: false,
         message: `Even our confused system knows "${clean}" is fake.`,
@@ -324,20 +618,26 @@ export default function App() {
     }
     setCouponCode(found.code);
     bumpRage(3);
+    playSound('celebration');
     pushToast(found.message, 'success');
     botSpeak(`Applied ${found.code}. Our imaginary CFO is crying.`, 'celebrating');
+    triggerSticker('suspicious', 'Wait... that worked?', `${found.code} accepted`, false, 'WAIT WHAT?!');
     return { ok: true, message: found.message };
   };
 
   const handleStartCheckout = () => {
     if (cart.length === 0) {
+      playSound('errorBuzzer');
       pushToast('You cannot checkout with dreams alone.', 'warning');
       botSpeak('Add something first. I need material to judge.', 'judging');
+      triggerSticker('deadpan', 'Respectfully, WHAT?', 'Empty bag', false, 'NOPE!');
       return;
     }
     setCheckoutStep(1);
     bumpRage(10);
+    playSound('suspense');
     botSpeak('Already? We just met.', 'shocked');
+    triggerSticker('evil-grin', 'Hehe. Welcome to checkout.', 'Step 1 of 3', false, 'DUN DUN!');
   };
 
   const handleCompleteOrder = () => {
@@ -367,8 +667,21 @@ export default function App() {
 
     setCheckoutStep(4);
     setRageLevel(100);
+    playSound('celebration');
     pushToast('Order emotionally processed. Payable: ₹0.', 'success');
     botSpeak('I hope you enjoyed absolutely nothing.', 'celebrating');
+    showDramaticMoment(
+      {
+        kind: 'order-complete',
+        kicker: 'Fake Degree Conferred · ₹0 Paid',
+        headline: 'CONGRATULATIONS! TUMNE TIME WASTE KARNE MEIN DEGREE LE LI.',
+        subline: 'Your ₹0 receipt is ready behind this banner. Pure main character energy.',
+        expression: 'celebration',
+        tone: 'mustard',
+        confetti: true,
+      },
+      6200
+    );
   };
 
   const handleResetStore = () => {
@@ -425,6 +738,7 @@ export default function App() {
         {currentPage === 'shop' && (
           <ProductsSection
             quantities={quantities}
+            glitchActive={glitchActive}
             onAddToBag={handleAddToBag}
             onFilterChaos={(message, rageBump = 3) => {
               bumpRage(rageBump);
@@ -464,6 +778,11 @@ export default function App() {
             onBumpRage={bumpRage}
             onNotify={pushToast}
             onBotSpeak={botSpeak}
+            onTriggerSticker={(expr, quote, caption, comicWord) =>
+              triggerSticker(expr, quote, caption, false, comicWord)
+            }
+            onTriggerGlitch={triggerGlitch}
+            onPlayMysterySound={handlePlayMysterySound}
           />
         )}
       </main>
@@ -472,6 +791,9 @@ export default function App() {
         onNavigate={navigate}
         onResetStore={handleResetStore}
         onTriggerPopup={triggerDramaticPopup}
+        onTriggerGlitch={triggerGlitch}
+        onTriggerWaitForIt={triggerWaitForIt}
+        onPlayMysterySound={handlePlayMysterySound}
       />
 
       <CheckoutModal
@@ -491,8 +813,12 @@ export default function App() {
         onGoToStep={setCheckoutStep}
         onCompleteOrder={handleCompleteOrder}
         onClose={() => {
+          const wasActive = checkoutStep >= 1 && checkoutStep <= 3;
           setCheckoutStep(0);
           botSpeak('Escaped the checkout maze. For now.', 'smug');
+          if (wasActive) {
+            triggerSticker('relieved', 'Phew! Wallet survived.', 'Checkout cancelled');
+          }
         }}
         onResetStore={handleResetStore}
         onBumpRage={bumpRage}
@@ -513,14 +839,63 @@ export default function App() {
         onClose={() => setSecretModalOpen(false)}
       />
 
+      <FloatingStickerPopup
+        reaction={stickerReaction}
+        onDismiss={() => setStickerReaction(null)}
+      />
+
+      <SystemGlitchAlert
+        glitch={glitchBanner}
+        onDismiss={() => setGlitchBanner(null)}
+      />
+
+      <DramaticMomentOverlay
+        moment={activeMoment}
+        onDismiss={() => setActiveMoment(null)}
+        onReveal={() => playSound('drumroll')}
+      />
+
+      <SoundControl
+        settings={soundSettings}
+        onToggleEnabled={() => {
+          setSoundSettings((prev) => {
+            const nextEnabled = !prev.enabled;
+            if (nextEnabled) {
+              unlockAudioContext();
+              const next = { ...prev, enabled: true };
+              soundRef.current = next;
+              playSoundEffect('pop', next, true);
+              pushToast('Meme sound effects ON. Aata majha vel!', 'success');
+              return next;
+            }
+            pushToast('Meme sound effects muted.', 'default');
+            return { ...prev, enabled: false };
+          });
+        }}
+        onChangeVolume={(volume) =>
+          setSoundSettings((prev) => ({ ...prev, volume }))
+        }
+        onChangeIntensity={(intensity) =>
+          setSoundSettings((prev) => ({ ...prev, intensity }))
+        }
+        onPreviewSound={(effect) => {
+          unlockAudioContext();
+          playSoundEffect(effect, soundRef.current, true);
+        }}
+      />
+
       <RegretBot
         open={botOpen}
         mood={botMood}
         message={botMessage}
         bagCount={totalBagCount}
         rageLevel={rageLevel}
-        onToggle={() => setBotOpen((prev) => !prev)}
+        onToggle={() => {
+          setBotOpen((prev) => !prev);
+          playSound('pop');
+        }}
         onSpeak={botSpeak}
+        onPlayEffect={playSound}
       />
 
       <ToastStack

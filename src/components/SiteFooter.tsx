@@ -5,15 +5,21 @@ interface SiteFooterProps {
   onNavigate: (page: PageId) => void;
   onResetStore: () => void;
   onTriggerPopup: () => void;
+  onTriggerGlitch: () => void;
+  onTriggerWaitForIt: () => void;
+  onPlayMysterySound: () => void;
 }
 
 export function SiteFooter({
   onNavigate,
   onResetStore,
   onTriggerPopup,
+  onTriggerGlitch,
+  onTriggerWaitForIt,
+  onPlayMysterySound,
 }: SiteFooterProps) {
   return (
-    <footer className="w-full bg-plum text-cream py-14">
+    <footer className="w-full bg-navy text-cream py-14 border-t-4 border-coral">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-8 space-y-10">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-cream/15">
           <div className="md:col-span-5 space-y-3">
@@ -95,21 +101,42 @@ export function SiteFooter({
             <p className="font-mono text-xs uppercase tracking-wider text-cream/55">
               Useful Actions (Surprisingly)
             </p>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-2.5">
               <button
                 type="button"
                 onClick={onResetStore}
-                className="inline-flex items-center gap-2 border border-cream/30 hover:border-mustard hover:text-mustard px-4 py-2 rounded-md text-xs font-mono transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 border border-cream/30 hover:border-mustard hover:text-mustard px-3.5 py-2 rounded-md text-xs font-mono transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Reset Entire Store</span>
+                <span>Reset Store</span>
               </button>
               <button
                 type="button"
                 onClick={onTriggerPopup}
-                className="inline-flex items-center gap-2 border border-cream/30 hover:border-coral hover:text-coral px-4 py-2 rounded-md text-xs font-mono transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 border border-cream/30 hover:border-coral hover:text-coral px-3.5 py-2 rounded-md text-xs font-mono transition-colors cursor-pointer"
               >
-                <span>Summon Dramatic Popup</span>
+                <span>Dramatic Popup</span>
+              </button>
+              <button
+                type="button"
+                onClick={onTriggerGlitch}
+                className="inline-flex items-center gap-2 border border-mustard/60 hover:bg-mustard hover:text-navy text-mustard px-3.5 py-2 rounded-md text-xs font-mono transition-colors cursor-pointer"
+              >
+                <span>Trigger Glitch</span>
+              </button>
+              <button
+                type="button"
+                onClick={onTriggerWaitForIt}
+                className="inline-flex items-center gap-2 border border-teal/70 hover:bg-teal hover:text-navy text-teal px-3.5 py-2 rounded-md text-xs font-mono transition-colors cursor-pointer"
+              >
+                <span>Wait For It...</span>
+              </button>
+              <button
+                type="button"
+                onClick={onPlayMysterySound}
+                className="inline-flex items-center gap-2 border border-coral/70 hover:bg-coral hover:text-navy text-coral px-3.5 py-2 rounded-md text-xs font-mono transition-colors cursor-pointer"
+              >
+                <span>Mystery Sound</span>
               </button>
             </div>
             <p className="text-xs text-cream/55 pt-1">

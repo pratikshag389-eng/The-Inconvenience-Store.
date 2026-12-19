@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, Minus, Plus, ShoppingBag, Tag, Trash2 } from 'lucide-react';
 import { COUPONS, PRODUCTS } from '../data/catalog';
+import { ProductArtwork } from './ProductArtwork';
 import type { CartItem, CouponDefinition } from '../types/store';
 
 interface ShoppingBagSectionProps {
@@ -59,22 +60,22 @@ export function ShoppingBagSection({
   return (
     <section
       id="bag"
-      className="w-full bg-cream-deep/65 border-b border-plum/15 py-16 lg:py-24"
+      className="w-full bg-cream-deep/65 border-b border-navy/15 py-16 lg:py-24"
     >
       <div className="max-w-[1440px] mx-auto px-4 sm:px-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
           <div className="space-y-2">
-            <p className="font-mono text-xs text-mocha uppercase tracking-wider">
+            <p className="font-mono text-xs text-navy uppercase tracking-wider">
               Page 03 · The Bag — Your Financial Mistakes
             </p>
-            <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-plum">
+            <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-navy">
               Your Shopping Bag
-            </h2>
+            </h1>
           </div>
           <p className="text-sm text-plum/75 max-w-md">
             Review every questionable decision before entering our three-step
             checkout maze. Available imaginary codes:{' '}
-            <span className="font-mono font-medium text-plum">
+            <span className="font-mono font-medium text-navy">
               {Object.keys(COUPONS).join(', ')}
             </span>
             .
@@ -85,42 +86,46 @@ export function ShoppingBagSection({
           {/* Bag Items Column */}
           <div className="lg:col-span-8">
             {enrichedCart.length === 0 ? (
-              <div className="bg-cream-light border-2 border-plum rounded-xl p-10 sm:p-14 text-center space-y-5 sticker-shadow">
-                <div className="w-16 h-16 mx-auto rounded-full bg-cream-deep border-2 border-plum flex items-center justify-center">
-                  <ShoppingBag className="w-7 h-7 text-mocha" />
+              <div className="bg-cream-light border-2 border-navy rounded-xl p-10 sm:p-14 text-center space-y-5 sticker-shadow">
+                <div className="w-16 h-16 mx-auto rounded-full bg-navy border-2 border-navy flex items-center justify-center">
+                  <ShoppingBag className="w-7 h-7 text-mustard" />
                 </div>
                 <div className="space-y-2">
-                  <h3 className="font-display text-2xl font-bold text-plum">
+                  <h2 className="font-display text-2xl font-bold text-navy">
                     Your bag is emptier than your weekend plans.
-                  </h3>
+                  </h2>
                   <p className="text-sm text-mocha max-w-md mx-auto">
-                    You cannot checkout with dreams alone. Scroll back up and
+                    You cannot checkout with dreams alone. Head to The Shop and
                     convince at least one product to join you.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={onBrowseProducts}
-                  className="inline-flex items-center gap-2 bg-plum text-cream hover:bg-mocha px-6 py-3 rounded-md font-display text-sm font-semibold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 bg-navy text-cream hover:bg-coral hover:text-navy border-2 border-navy px-6 py-3 rounded-md font-display text-sm font-semibold transition-colors cursor-pointer"
                 >
                   <span>Go pick a regret</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
             ) : (
-              <div className="bg-cream-light border-2 border-plum rounded-xl overflow-hidden sticker-shadow divide-y-2 divide-plum/15">
+              <div className="bg-cream-light border-2 border-navy rounded-xl overflow-hidden sticker-shadow divide-y-2 divide-navy/15">
                 {enrichedCart.map(({ product, quantity }) => (
                   <div
                     key={product.id}
                     className="p-5 sm:p-6 flex flex-col sm:flex-row gap-5 items-start sm:items-center"
                   >
-                    <div className="w-full sm:w-28 aspect-[4/3] rounded-lg overflow-hidden border border-plum bg-cream-deep shrink-0">
-                      <img
-                        src={product.image}
-                        alt={product.imageAlt}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
-                      />
+                    <div className="w-full sm:w-28 aspect-[4/3] rounded-lg overflow-hidden border-2 border-navy bg-cream-deep shrink-0">
+                      {product.artKey ? (
+                        <ProductArtwork artKey={product.artKey} alt={product.imageAlt} />
+                      ) : (
+                        <img
+                          src={product.image}
+                          alt={product.imageAlt}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      )}
                     </div>
 
                     <div className="flex-1 min-w-0 space-y-1.5">

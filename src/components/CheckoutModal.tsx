@@ -153,10 +153,10 @@ export function CheckoutModal({
       aria-labelledby="checkout-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-plum/75 backdrop-blur-[2px] overflow-y-auto"
     >
-      <div className="animate-modal-pop relative w-full max-w-2xl bg-cream-light border-2 border-plum rounded-xl overflow-hidden sticker-shadow my-auto">
+      <div className="animate-modal-pop relative w-full max-w-2xl bg-cream-light border-2 border-navy rounded-xl overflow-hidden sticker-shadow my-auto">
         {/* Top bar (steps 1-3) */}
         {step < 4 && (
-          <div className="bg-plum text-cream px-6 py-4 flex items-center justify-between gap-4">
+          <div className="bg-navy text-cream px-6 py-4 flex items-center justify-between gap-4 border-b-2 border-navy">
             <div className="flex items-center gap-3 min-w-0">
               <span className="font-mono text-xs text-mustard uppercase tracking-wider shrink-0">
                 Checkout · Step {step} of 3

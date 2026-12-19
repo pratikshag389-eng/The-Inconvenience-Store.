@@ -32,6 +32,59 @@ export type PriceFilter =
   | 'too-much'
   | 'suspicious';
 
+export type StickerExpression =
+  | 'shocked'
+  | 'crying'
+  | 'evil-grin'
+  | 'side-eye'
+  | 'laughing'
+  | 'confused'
+  | 'deadpan'
+  | 'celebration'
+  | 'angry'
+  | 'suspicious'
+  | 'overexcited'
+  | 'disappointed'
+  | 'relieved'
+  | 'fainting';
+
+export interface StickerReaction {
+  id: number;
+  expression: StickerExpression;
+  quote: string;
+  caption: string;
+  comicWord?: string;
+  isEdgePeek?: boolean;
+}
+
+export type SoundIntensity = 'low' | 'medium' | 'maximum';
+
+export interface SoundSettings {
+  enabled: boolean;
+  volume: number; // 0 to 1
+  intensity: SoundIntensity;
+}
+
+export type DramaticMomentKind =
+  | 'survival-shopping'
+  | 'invalid-coupon'
+  | 'last-removed'
+  | 'order-complete'
+  | 'wait-for-it';
+
+export interface DramaticMoment {
+  id: number;
+  kind: DramaticMomentKind;
+  headline: string;
+  subline: string;
+  kicker: string;
+  expression: StickerExpression;
+  tone: 'navy' | 'coral' | 'mustard' | 'teal';
+  confetti?: boolean;
+  revealHeadline?: string;
+  revealSubline?: string;
+}
+
 export interface Product {
   id: string;
   code: string;
@@ -43,6 +96,8 @@ export interface Product {
   sticker: string;
   image: string;
   imageAlt: string;
+  artKey?: string;
+  featuredNavy?: boolean;
   accentHex: string;
   availability: AvailabilityStatus;
   mood: MoodTag;

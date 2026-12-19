@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { X } from 'lucide-react';
 import type { BotMood } from '../types/store';
 
+import type { SoundEffectId } from '../lib/soundEffects';
+
 interface RegretBotProps {
   open: boolean;
   mood: BotMood;
@@ -10,6 +12,7 @@ interface RegretBotProps {
   rageLevel: number;
   onToggle: () => void;
   onSpeak: (text: string, mood: BotMood) => void;
+  onPlayEffect: (effect: SoundEffectId) => void;
 }
 
 function BotFace({ mood }: { mood: BotMood }) {
@@ -90,6 +93,7 @@ export function RegretBot({
   rageLevel,
   onToggle,
   onSpeak,
+  onPlayEffect,
 }: RegretBotProps) {
   const [bubbleDismissed, setBubbleDismissed] = useState(false);
 
@@ -97,18 +101,24 @@ export function RegretBot({
     setBubbleDismissed(false);
     if (kind === 'advice') {
       onSpeak('Close the tab. Go drink water. Still here? Fine, try the mug.', 'judging');
+      onPlayEffect('cry');
     } else if (kind === 'roast') {
       if (bagCount === 0) {
         onSpeak('Your cart is empty. Honestly, the smartest move you have made all day.', 'smug');
-      } else if (bagCount > 3) {
+        onPlayEffect('laugh');
+      } else if (bagCount >= 3) {
         onSpeak(`You have ${bagCount} items. Budget? Never heard of her.`, 'shocked');
+        onPlayEffect('laugh');
       } else {
         onSpeak(`${bagCount} item(s) in the bag and a ${rageLevel}% rage score. Iconic.`, 'suspicious');
+        onPlayEffect('laugh');
       }
     } else if (kind === 'coupon') {
       onSpeak('Try REGRET100, WHYNOT, or NOREFUNDS. You still pay ₹0 at the end.', 'smug');
+      onPlayEffect('pop');
     } else {
-      onSpeak('They coded me with 400 lines of sarcasm and zero empathy. Aata kay pahije?', 'bored');
+      onSpeak('They coded me with 400 lines of sarcasm and zero empathy. Aata bas pan kar!', 'bored');
+      onPlayEffect('cry');
     }
   };
 

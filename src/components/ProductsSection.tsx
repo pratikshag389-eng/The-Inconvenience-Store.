@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Package, RotateCcw, ShoppingBag, Shuffle } from 'lucide-react';
+import { AlertTriangle, Package, RotateCcw, ShoppingBag, Shuffle } from 'lucide-react';
 import { PRODUCTS } from '../data/catalog';
+import { BrokenImageIcon } from './GlitchSystem';
+import { ProductArtwork } from './ProductArtwork';
+import { FaceSticker } from './ReactionStickers';
 import type {
   AvailabilityStatus,
   MoodTag,
@@ -12,6 +15,7 @@ import type {
 
 interface ProductsSectionProps {
   quantities: Record<string, number>;
+  glitchActive?: boolean;
   onAddToBag: (product: Product) => void;
   onFilterChaos: (message: string, rageBump?: number) => void;
 }
@@ -29,17 +33,29 @@ interface ProductCardProps {
   product: Product;
   inBagQty: number;
   index: number;
+  glitchActive: boolean;
   onAddToBag: (product: Product) => void;
 }
 
-function ProductCard({ product, inBagQty, index, onAddToBag }: ProductCardProps) {
+function ProductCard({ product, inBagQty, index, glitchActive, onAddToBag }: ProductCardProps) {
   const [stage, setStage] = useState<'idle' | 'confirm' | 'loading'>('idle');
   const [hovered, setHovered] = useState(false);
   const [progress, setProgress] = useState(0);
   const [imgError, setImgError] = useState(false);
+  const [justAdded, setJustAdded] = useState(false);
+  const [cardGlitching, setCardGlitching] = useState(false);
 
   const subtleOffset =
     index % 3 === 1 ? 'lg:translate-y-4' : index % 3 === 2 ? 'lg:translate-y-1' : '';
+
+  const isNavy = Boolean(product.featuredNavy);
+  const showFakeBroken = cardGlitching || (glitchActive && index % 4 === 1);
+
+  const handleImagePeekGlitch = () => {
+    if (cardGlitching) return;
+    setCardGlitching(true);
+    window.setTimeout(() => setCardGlitching(false), 1150);
+  };
 
   const handleAction = () => {
     if (stage === 'loading') return;
@@ -49,7 +65,6 @@ function ProductCard({ product, inBagQty, index, onAddToBag }: ProductCardProps)
       return;
     }
 
-    // Second click triggers brief, accurate dramatic loading before actually adding
     setStage('loading');
     setProgress(18);
     window.setTimeout(() => setProgress(56), 200);
@@ -59,7 +74,9 @@ function ProductCard({ product, inBagQty, index, onAddToBag }: ProductCardProps)
       onAddToBag(product);
       setStage('idle');
       setProgress(0);
-    }, 700);
+      setJustAdded(true);
+      window.setTimeout(() => setJustAdded(false), 1800);
+    }, 680);
   };
 
   let buttonText = 'Add to Bag';
@@ -73,11 +90,20 @@ function ProductCard({ product, inBagQty, index, onAddToBag }: ProductCardProps)
 
   return (
     <article
-      className={`group flex flex-col bg-cream-light border-2 border-plum rounded-xl overflow-hidden transition-transform duration-200 hover:-translate-y-1 sticker-shadow ${subtleOffset}`}
+      className={`group flex flex-col border-2 border-navy rounded-xl overflow-hidden transition-transform duration-200 hover:-translate-y-1 sticker-shadow ${
+        isNavy ? 'bg-navy text-cream' : 'bg-cream-light text-plum'
+      } ${showFakeBroken ? 'animate-glitch' : ''} ${subtleOffset}`}
     >
-      {/* Image frame */}
-      <div className="relative aspect-[4/3] w-full bg-cream-deep overflow-hidden border-b-2 border-plum">
-        {!imgError ? (
+      {/* Image or studio mockup frame */}
+      <button
+        type="button"
+        onClick={handleImagePeekGlitch}
+        title="Click to pretend this photo broke"
+        className="relative aspect-[4/3] w-full bg-cream-deep overflow-hidden border-b-2 border-navy block text-left cursor-pointer"
+      >
+        {product.artKey ? (
+          <ProductArtwork artKey={product.artKey} alt={product.imageAlt} />
+        ) : !imgError ? (
           <img
             src={product.image}
             alt={product.imageAlt}
@@ -86,58 +112,94 @@ function ProductCard({ product, inBagQty, index, onAddToBag }: ProductCardProps)
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-cream-deep text-plum">
+          <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-cream-deep text-navy">
             <Package className="w-10 h-10 mb-2 opacity-70" />
             <p className="font-display font-semibold text-base">{product.name}</p>
             <p className="font-mono text-xs text-mocha mt-1">{product.code}</p>
           </div>
         )}
 
-        {/* Single tasteful editorial sticker */}
+        {showFakeBroken && (
+          <div className="absolute inset-0 bg-cream-light/95 flex flex-col items-center justify-center gap-2 p-4 text-center z-10">
+            <BrokenImageIcon className="w-14 h-12" />
+            <p className="font-mono text-[11px] font-bold text-navy">
+              IMG_404: Brief coffee break
+            </p>
+            <p className="text-[10px] text-mocha">Reloading photo dramatically...</p>
+          </div>
+        )}
+
+        {/* Single crisp editorial sticker */}
         <span
-          className="absolute top-3 left-3 font-mono text-[11px] font-semibold px-2.5 py-1 rounded-sm border border-plum shadow-[2px_2px_0_#302633]"
+          className="absolute top-3 left-3 font-mono text-[11px] font-semibold px-2.5 py-1 rounded-sm border border-navy shadow-[2px_2px_0_#172D50]"
           style={{
             backgroundColor:
               product.accentHex === '#302633' ? '#E9BE55' : product.accentHex,
-            color: '#302633',
+            color: '#172D50',
           }}
         >
           {product.sticker}
         </span>
 
         {inBagQty > 0 && (
-          <span className="absolute bottom-3 right-3 font-mono text-[11px] font-semibold tabular-nums bg-plum text-cream px-2.5 py-1 rounded-sm">
+          <span className="absolute bottom-3 right-3 font-mono text-[11px] font-semibold tabular-nums bg-navy text-mustard border border-cream-light px-2.5 py-1 rounded-sm">
             In bag: {inBagQty}
           </span>
         )}
-      </div>
+      </button>
 
       {/* Content */}
       <div className="p-5 sm:p-6 flex flex-col flex-1 justify-between gap-5">
         <div className="space-y-3">
-          <div className="flex items-center justify-between gap-2 text-xs text-mocha">
+          <div
+            className={`flex items-center justify-between gap-2 text-xs ${
+              isNavy ? 'text-mustard' : 'text-mocha'
+            }`}
+          >
             <span className="font-mono">{product.code}</span>
             <span>{product.category}</span>
           </div>
 
           <div className="flex items-start justify-between gap-3">
-            <h3 className="font-display text-xl font-bold leading-snug text-plum">
+            <h3
+              className={`font-display text-xl font-bold leading-snug ${
+                isNavy ? 'text-cream' : 'text-navy'
+              }`}
+            >
               {product.name}
             </h3>
-            <span className="font-mono text-lg font-semibold tabular-nums text-plum shrink-0">
+            <span
+              className={`font-mono text-lg font-semibold tabular-nums shrink-0 ${
+                isNavy ? 'text-mustard' : 'text-navy'
+              }`}
+            >
               ₹{product.price}
             </span>
           </div>
 
-          <p className="text-sm text-plum/85 leading-relaxed">
+          <p
+            className={`text-sm leading-relaxed ${
+              isNavy ? 'text-cream/90' : 'text-plum/85'
+            }`}
+          >
             {product.description}
           </p>
 
-          <p className="text-xs text-mocha leading-relaxed">
+          <p
+            className={`text-xs leading-relaxed ${
+              isNavy ? 'text-cream/70' : 'text-mocha'
+            }`}
+          >
             {product.longNote}
           </p>
 
-          <div className="pt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-plum/70 border-t border-plum/10">
+          <div
+            className={`pt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs border-t ${
+              isNavy
+                ? 'text-cream/75 border-cream/15'
+                : 'text-plum/70 border-navy/10'
+            }`}
+          >
             <span>{product.badge}</span>
             <span aria-hidden="true">·</span>
             <span>{product.availability}</span>
@@ -146,55 +208,74 @@ function ProductCard({ product, inBagQty, index, onAddToBag }: ProductCardProps)
           </div>
         </div>
 
-        {/* Multi-step Add to Bag */}
-        <div className="space-y-2 pt-1">
+        {/* Multi-step Add to Bag with mini reaction sticker pop */}
+        <div className="relative space-y-2 pt-1">
+          {justAdded && (
+            <div className="animate-sticker-pop pointer-events-none absolute -top-12 right-2 flex items-center gap-1 bg-mustard border-2 border-navy rounded-lg px-2 py-1 sticker-shadow-sm z-20">
+              <FaceSticker expression={inBagQty > 1 ? 'laughing' : 'shocked'} size={30} />
+              <span className="font-mono text-[10px] font-bold text-navy whitespace-nowrap">
+                {inBagQty > 1 ? 'Not again!' : 'AREY BAAPRE!'}
+              </span>
+            </div>
+          )}
+
           <button
             type="button"
             disabled={stage === 'loading'}
             onClick={handleAction}
             onMouseEnter={() => setHovered(true)}
             onMouseLeave={() => setHovered(false)}
-            className={`relative w-full py-3 px-4 rounded-md border-2 border-plum font-display text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer overflow-hidden ${
+            className={`relative w-full py-3 px-4 rounded-md border-2 font-display text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer overflow-hidden ${
               stage === 'confirm'
-                ? 'bg-mustard text-plum hover:bg-coral'
+                ? 'bg-mustard text-navy border-navy hover:bg-coral'
                 : stage === 'loading'
-                  ? 'bg-cream-deep text-plum cursor-wait'
+                  ? 'bg-cream-deep text-navy border-navy cursor-wait'
                   : hovered
-                    ? 'bg-coral text-plum'
-                    : 'bg-plum text-cream hover:bg-mocha'
+                    ? 'bg-coral text-navy border-navy'
+                    : isNavy
+                      ? 'bg-cream-light text-navy border-cream-light hover:bg-mustard'
+                      : 'bg-navy text-cream border-navy hover:bg-mocha'
             }`}
           >
             {stage === 'loading' && (
               <span
-                className="absolute inset-y-0 left-0 bg-teal/45 transition-all duration-200"
+                className="absolute inset-y-0 left-0 bg-teal/55 transition-all duration-200"
                 style={{ width: `${progress}%` }}
                 aria-hidden="true"
               />
             )}
             <span className="relative z-10 inline-flex items-center gap-2">
-              <ShoppingBag className="w-4 h-4 shrink-0" />
+              {showFakeBroken ? (
+                <AlertTriangle className="w-4 h-4 shrink-0 text-coral-deep" />
+              ) : (
+                <ShoppingBag className="w-4 h-4 shrink-0" />
+              )}
               <span>{buttonText}</span>
             </span>
           </button>
 
           <div className="min-h-[18px] flex items-center justify-between gap-2 text-[11px] font-mono">
             {stage === 'loading' ? (
-              <span className="text-teal-deep truncate">
+              <span className={isNavy ? 'text-mustard truncate' : 'text-teal-deep truncate'}>
                 {product.loadingMessage}
               </span>
             ) : stage === 'confirm' ? (
               <>
-                <span className="text-mocha">Click again to commit.</span>
+                <span className={isNavy ? 'text-cream/85' : 'text-mocha'}>
+                  Click again to commit.
+                </span>
                 <button
                   type="button"
                   onClick={() => setStage('idle')}
-                  className="underline text-plum hover:text-coral-deep cursor-pointer shrink-0"
+                  className={`underline cursor-pointer shrink-0 ${
+                    isNavy ? 'text-mustard hover:text-coral' : 'text-navy hover:text-coral-deep'
+                  }`}
                 >
                   Never mind
                 </button>
               </>
             ) : (
-              <span className="text-plum/55">
+              <span className={isNavy ? 'text-cream/60' : 'text-plum/55'}>
                 {inBagQty > 0
                   ? 'Still confident about this?'
                   : 'Double-confirmation required.'}
@@ -209,6 +290,7 @@ function ProductCard({ product, inBagQty, index, onAddToBag }: ProductCardProps)
 
 export function ProductsSection({
   quantities,
+  glitchActive = false,
   onAddToBag,
   onFilterChaos,
 }: ProductsSectionProps) {
@@ -332,13 +414,17 @@ export function ProductsSection({
         {recommended && (
           <div className="bg-lilac/30 border-2 border-plum rounded-xl p-5 mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
             <div className="flex items-center gap-4 min-w-0">
-              <div className="w-20 aspect-[4/3] rounded-md overflow-hidden border-2 border-plum bg-cream-deep shrink-0">
-                <img
-                  src={recommended.image}
-                  alt={recommended.imageAlt}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
+              <div className="w-20 aspect-[4/3] rounded-md overflow-hidden border-2 border-navy bg-cream-deep shrink-0">
+                {recommended.artKey ? (
+                  <ProductArtwork artKey={recommended.artKey} alt={recommended.imageAlt} />
+                ) : (
+                  <img
+                    src={recommended.image}
+                    alt={recommended.imageAlt}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                )}
               </div>
               <div className="min-w-0">
                 <p className="font-mono text-[11px] font-semibold text-mocha uppercase">
@@ -544,6 +630,7 @@ export function ProductsSection({
                 product={product}
                 inBagQty={quantities[product.id] ?? 0}
                 index={idx}
+                glitchActive={glitchActive}
                 onAddToBag={onAddToBag}
               />
             ))}

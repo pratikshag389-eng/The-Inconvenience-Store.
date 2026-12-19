@@ -53,7 +53,7 @@ export function Header({
   return (
     <div className="sticky top-0 z-40 w-full">
       {bannerVisible && (
-        <div className="w-full bg-plum text-cream border-b border-plum-soft">
+        <div className="w-full bg-navy text-cream border-b border-navy-soft">
           <div className="max-w-[1440px] mx-auto px-4 sm:px-8 h-9 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
               <span className="font-mono text-[11px] uppercase tracking-wider text-mustard whitespace-nowrap shrink-0">
@@ -87,7 +87,7 @@ export function Header({
         </div>
       )}
 
-      <header className="w-full bg-cream-light/95 backdrop-blur-sm border-b border-plum/15">
+      <header className="w-full bg-cream-light/95 backdrop-blur-sm border-b-2 border-navy/15">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4 lg:gap-8">
           <button
             type="button"
@@ -97,7 +97,7 @@ export function Header({
                 ? `${5 - logoClickCount} more clicks for nothing special`
                 : 'Definitely just a regular logo'
             }
-            className="font-display text-sm sm:text-lg font-bold tracking-tight text-plum whitespace-nowrap shrink-0 cursor-pointer hover:text-mocha transition-colors text-left"
+            className="font-display text-sm sm:text-lg font-bold tracking-tight text-navy whitespace-nowrap shrink-0 cursor-pointer hover:text-mocha transition-colors text-left"
           >
             THE INCONVENIENCE STORE™
           </button>
