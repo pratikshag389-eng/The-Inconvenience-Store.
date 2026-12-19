@@ -6,6 +6,8 @@ import {
   MANAGER_RESPONSES,
   SUPPORT_PRESETS,
 } from '../data/siteContent';
+import { FragileButton } from './ChaoticButtons';
+import type { SoundEffectId } from '../lib/soundEffects';
 import type { BotMood } from '../types/store';
 
 interface ChatMessage {
@@ -18,9 +20,10 @@ interface SupportPageProps {
   onBumpRage: (amount: number) => void;
   onNotify: (message: string, tone?: 'default' | 'warning' | 'success' | 'sass') => void;
   onBotSpeak: (message: string, mood: BotMood) => void;
+  onPlayEffect: (effect: SoundEffectId) => void;
 }
 
-export function SupportPage({ onBumpRage, onNotify, onBotSpeak }: SupportPageProps) {
+export function SupportPage({ onBumpRage, onNotify, onBotSpeak, onPlayEffect }: SupportPageProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 1,
@@ -124,7 +127,8 @@ export function SupportPage({ onBumpRage, onNotify, onBotSpeak }: SupportPagePro
     setOrderId('');
     setComplaint('');
     onBumpRage(8);
-    onNotify(`Ticket ${code} filed safely in the void.`, 'sass');
+    onPlayEffect('celebration');
+    onNotify(`Your confidence is impressive! Ticket ${code} filed safely in the void.`, 'sass');
     onBotSpeak(`Filed ${code}. Estimated reply time: never.`, 'judging');
   };
 
@@ -141,14 +145,28 @@ export function SupportPage({ onBumpRage, onNotify, onBotSpeak }: SupportPagePro
               How can we mildly confuse you today?
             </h1>
           </div>
-          <button
-            type="button"
-            onClick={handleManager}
-            className="inline-flex items-center justify-center gap-2 bg-coral hover:bg-coral-deep text-plum hover:text-cream-light border-2 border-plum sticker-shadow-sm px-5 py-3 rounded-md font-display text-sm font-bold transition-colors cursor-pointer self-start lg:self-auto whitespace-nowrap"
-          >
-            <ShieldAlert className="w-4 h-4 shrink-0" />
-            <span>SPEAK TO THE MANAGER</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-3 self-start lg:self-auto">
+            <FragileButton
+              mode="crack"
+              label="Instant Refund"
+              brokenText="404: BUTTON NOT FOUND."
+              stickerText="WHO GAVE YOU PERMISSION?"
+              stickerExpression="angry"
+              compact
+              onPlayEffect={onPlayEffect}
+              onBotSpeak={onBotSpeak}
+              onBumpRage={onBumpRage}
+              onNotify={onNotify}
+            />
+            <button
+              type="button"
+              onClick={handleManager}
+              className="inline-flex items-center justify-center gap-2 bg-coral hover:bg-coral-deep text-plum hover:text-cream-light border-2 border-plum sticker-shadow-sm px-5 py-3 rounded-md font-display text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <ShieldAlert className="w-4 h-4 shrink-0" />
+              <span>SPEAK TO THE MANAGER</span>
+            </button>
+          </div>
         </div>
 
         {managerQuote && (

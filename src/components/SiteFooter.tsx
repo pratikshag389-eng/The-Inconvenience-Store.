@@ -8,6 +8,7 @@ interface SiteFooterProps {
   onTriggerGlitch: () => void;
   onTriggerWaitForIt: () => void;
   onPlayMysterySound: () => void;
+  onTriggerChaosSite: () => void;
 }
 
 export function SiteFooter({
@@ -17,6 +18,7 @@ export function SiteFooter({
   onTriggerGlitch,
   onTriggerWaitForIt,
   onPlayMysterySound,
+  onTriggerChaosSite,
 }: SiteFooterProps) {
   return (
     <footer className="w-full bg-navy text-cream py-14 border-t-4 border-coral">
@@ -137,6 +139,13 @@ export function SiteFooter({
                 className="inline-flex items-center gap-2 border border-coral/70 hover:bg-coral hover:text-navy text-coral px-3.5 py-2 rounded-md text-xs font-mono transition-colors cursor-pointer"
               >
                 <span>Mystery Sound</span>
+              </button>
+              <button
+                type="button"
+                onClick={onTriggerChaosSite}
+                className="inline-flex items-center gap-2 border border-lilac/70 hover:bg-lilac hover:text-navy text-lilac px-3.5 py-2 rounded-md text-xs font-mono transition-colors cursor-pointer"
+              >
+                <span>Fix Website</span>
               </button>
             </div>
             <p className="text-xs text-cream/55 pt-1">

@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { ArrowRight, Minus, Plus, ShoppingBag, Tag, Trash2 } from 'lucide-react';
 import { COUPONS, PRODUCTS } from '../data/catalog';
+import { FakeButton } from './ChaoticButtons';
 import { ProductArtwork } from './ProductArtwork';
-import type { CartItem, CouponDefinition } from '../types/store';
+import type { SoundEffectId } from '../lib/soundEffects';
+import type { BotMood, CartItem, CouponDefinition } from '../types/store';
 
 interface ShoppingBagSectionProps {
   cart: CartItem[];
@@ -16,6 +18,10 @@ interface ShoppingBagSectionProps {
   onRemoveCoupon: () => void;
   onStartCheckout: () => void;
   onBrowseProducts: () => void;
+  onPlayEffect: (effect: SoundEffectId) => void;
+  onBotSpeak: (message: string, mood: BotMood) => void;
+  onBumpRage: (delta: number) => void;
+  onNotify: (message: string, tone?: 'default' | 'warning' | 'success' | 'sass') => void;
 }
 
 export function ShoppingBagSection({
@@ -30,6 +36,10 @@ export function ShoppingBagSection({
   onRemoveCoupon,
   onStartCheckout,
   onBrowseProducts,
+  onPlayEffect,
+  onBotSpeak,
+  onBumpRage,
+  onNotify,
 }: ShoppingBagSectionProps) {
   const [couponInput, setCouponInput] = useState('');
   const [couponFeedback, setCouponFeedback] = useState<{
@@ -259,6 +269,20 @@ export function ShoppingBagSection({
                 </div>
               )}
             </form>
+
+            <div className="pt-2 flex items-center justify-between gap-3 border-t border-plum/10">
+              <span className="font-mono text-[10px] uppercase text-mocha">
+                Bonus Perk?
+              </span>
+              <FakeButton
+                kind="free-gift"
+                compact
+                onPlayEffect={onPlayEffect}
+                onBotSpeak={onBotSpeak}
+                onBumpRage={onBumpRage}
+                onNotify={onNotify}
+              />
+            </div>
 
             {/* Totals breakdown */}
             <div className="space-y-3 pt-4 border-t border-plum/15 text-sm">

@@ -1,7 +1,9 @@
 import { ArrowRight, FlaskConical, Headphones, Info, ShoppingBag, Sparkles } from 'lucide-react';
 import { PRODUCTS } from '../data/catalog';
 import { TICKER_ITEMS } from '../data/siteContent';
-import type { PageId, Product } from '../types/store';
+import type { SoundEffectId } from '../lib/soundEffects';
+import type { BotMood, PageId, Product } from '../types/store';
+import { FakeButton, FragileButton } from './ChaoticButtons';
 import { HeroSection } from './HeroSection';
 import { ProductArtwork } from './ProductArtwork';
 
@@ -10,6 +12,11 @@ interface HomePageProps {
   onAddToBag: (product: Product) => void;
   onOpenBot: () => void;
   onTriggerPopup: () => void;
+  onTriggerChaosSite: () => void;
+  onPlayEffect: (effect: SoundEffectId) => void;
+  onBotSpeak: (message: string, mood: BotMood) => void;
+  onBumpRage: (delta: number) => void;
+  onNotify: (message: string, tone?: 'default' | 'warning' | 'success' | 'sass') => void;
 }
 
 export function HomePage({
@@ -17,6 +24,11 @@ export function HomePage({
   onAddToBag,
   onOpenBot,
   onTriggerPopup,
+  onTriggerChaosSite,
+  onPlayEffect,
+  onBotSpeak,
+  onBumpRage,
+  onNotify,
 }: HomePageProps) {
   const featured = [
     PRODUCTS[0],
@@ -227,8 +239,52 @@ export function HomePage({
             ))}
           </div>
 
+          {/* Playful Fragile & Fake Button Teaser */}
+          <div className="bg-cream-light border-2 border-navy rounded-xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 sticker-shadow">
+            <div className="space-y-1.5 max-w-md">
+              <p className="font-mono text-xs text-coral-deep uppercase tracking-wider">
+                Handle With Zero Care
+              </p>
+              <h3 className="font-dramatic text-2xl sm:text-3xl font-extrabold text-navy">
+                Buttons with trust issues.
+              </h3>
+              <p className="text-sm text-plum/80">
+                Try breaking one, claiming a free disappointment, or letting
+                &ldquo;Fix Website&rdquo; make things worse.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-4 pt-3 lg:pt-0">
+              <FragileButton
+                mode="split"
+                label="Click Carefully"
+                brokenText="AREY BAAPRE! BUTTON GELA!"
+                stickerText="MY BUTTON!"
+                stickerExpression="crying"
+                onPlayEffect={onPlayEffect}
+                onBotSpeak={onBotSpeak}
+                onBumpRage={onBumpRage}
+                onNotify={onNotify}
+              />
+              <FakeButton
+                kind="free-gift"
+                onPlayEffect={onPlayEffect}
+                onBotSpeak={onBotSpeak}
+                onBumpRage={onBumpRage}
+                onNotify={onNotify}
+              />
+              <FakeButton
+                kind="fix-website"
+                onTriggerChaosSite={onTriggerChaosSite}
+                onPlayEffect={onPlayEffect}
+                onBotSpeak={onBotSpeak}
+                onBumpRage={onBumpRage}
+                onNotify={onNotify}
+              />
+            </div>
+          </div>
+
           {/* Explore Other Pages */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
             <button
               type="button"
               onClick={() => onNavigate('support')}

@@ -177,6 +177,9 @@ export default function App() {
   const momentTimerRef = useRef<number | null>(null);
   const survivalTriggeredRef = useRef(false);
 
+  const [chaosSiteActive, setChaosSiteActive] = useState(false);
+  const chaosTimerRef = useRef<number | null>(null);
+
   // Sync browser back/forward with hash routes
   useEffect(() => {
     const onHashChange = () => {
@@ -216,6 +219,19 @@ export default function App() {
   const bumpRage = useCallback((delta: number) => {
     setRageLevel((prev) => Math.min(100, Math.max(0, prev + delta)));
   }, []);
+
+  const triggerChaosSite = useCallback(() => {
+    setChaosSiteActive(true);
+    setGlitchActive(true);
+    bumpRage(8);
+    if (chaosTimerRef.current) {
+      window.clearTimeout(chaosTimerRef.current);
+    }
+    chaosTimerRef.current = window.setTimeout(() => {
+      setChaosSiteActive(false);
+      setGlitchActive(false);
+    }, 2800);
+  }, [bumpRage]);
 
   const botSpeak = useCallback((message: string, mood: BotMood) => {
     setBotMessage(message);
@@ -707,7 +723,11 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col bg-cream text-plum">
+    <div
+      className={`min-h-screen w-full flex flex-col bg-cream text-plum ${
+        chaosSiteActive ? 'chaos-site-active' : ''
+      }`}
+    >
       <Header
         currentPage={currentPage}
         bagCount={totalBagCount}
@@ -732,6 +752,11 @@ export default function App() {
               botSpeak('You summoned me. Proceed at your own emotional risk.', 'judging');
             }}
             onTriggerPopup={triggerDramaticPopup}
+            onTriggerChaosSite={triggerChaosSite}
+            onPlayEffect={playSound}
+            onBotSpeak={botSpeak}
+            onBumpRage={bumpRage}
+            onNotify={pushToast}
           />
         )}
 
@@ -760,6 +785,10 @@ export default function App() {
             onRemoveCoupon={() => setCouponCode(null)}
             onStartCheckout={handleStartCheckout}
             onBrowseProducts={() => navigate('shop')}
+            onPlayEffect={playSound}
+            onBotSpeak={botSpeak}
+            onBumpRage={bumpRage}
+            onNotify={pushToast}
           />
         )}
 
@@ -768,6 +797,7 @@ export default function App() {
             onBumpRage={bumpRage}
             onNotify={pushToast}
             onBotSpeak={botSpeak}
+            onPlayEffect={playSound}
           />
         )}
 
@@ -783,6 +813,8 @@ export default function App() {
             }
             onTriggerGlitch={triggerGlitch}
             onPlayMysterySound={handlePlayMysterySound}
+            onPlayEffect={playSound}
+            onTriggerChaosSite={triggerChaosSite}
           />
         )}
       </main>
@@ -794,6 +826,7 @@ export default function App() {
         onTriggerGlitch={triggerGlitch}
         onTriggerWaitForIt={triggerWaitForIt}
         onPlayMysterySound={handlePlayMysterySound}
+        onTriggerChaosSite={triggerChaosSite}
       />
 
       <CheckoutModal

@@ -7,7 +7,9 @@ import {
   GENERATOR_SLOGANS,
   UNLUCKY_VERDICTS,
 } from '../data/siteContent';
+import { InteractiveButtonLab } from './ChaoticButtons';
 import { FaceSticker, STICKER_COLLECTION } from './ReactionStickers';
+import type { SoundEffectId } from '../lib/soundEffects';
 import type { BotMood, StickerExpression } from '../types/store';
 
 interface ChaosRoomPageProps {
@@ -22,6 +24,8 @@ interface ChaosRoomPageProps {
   ) => void;
   onTriggerGlitch: () => void;
   onPlayMysterySound: () => void;
+  onPlayEffect: (effect: SoundEffectId) => void;
+  onTriggerChaosSite: () => void;
 }
 
 interface GeneratedProduct {
@@ -57,6 +61,8 @@ export function ChaosRoomPage({
   onTriggerSticker,
   onTriggerGlitch,
   onPlayMysterySound,
+  onPlayEffect,
+  onTriggerChaosSite,
 }: ChaosRoomPageProps) {
   const [excuse, setExcuse] = useState(EXCUSES[0]);
   const [product, setProduct] = useState<GeneratedProduct>(() => makeRandomProduct());
@@ -240,6 +246,15 @@ export function ChaosRoomPage({
             })}
           </div>
         </section>
+
+        {/* Interactive Fragile, Fake & Personality Button Lab */}
+        <InteractiveButtonLab
+          onTriggerChaosSite={onTriggerChaosSite}
+          onPlayEffect={onPlayEffect}
+          onBotSpeak={onBotSpeak}
+          onBumpRage={onBumpRage}
+          onNotify={onNotify}
+        />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch">
           {/* 1. Random Excuse Generator */}
