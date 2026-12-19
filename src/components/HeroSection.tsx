@@ -57,8 +57,8 @@ export function HeroSection({
                 >
                   <span>
                     {ctaHovered
-                      ? 'Proceed at your own risk'
-                      : 'Browse Unnecessary Things'}
+                      ? 'Seriously, turn back now'
+                      : 'ENTER AT YOUR OWN RISK'}
                   </span>
                   <ArrowDownRight className="w-4 h-4 shrink-0" />
                 </button>
@@ -78,7 +78,7 @@ export function HeroSection({
             <div className="pt-8 border-t border-plum/15 grid grid-cols-2 sm:grid-cols-4 gap-6">
               <div>
                 <p className="font-display text-2xl font-bold text-plum tabular-nums">
-                  06
+                  08
                 </p>
                 <p className="text-xs text-mocha mt-1">Questionable items</p>
               </div>

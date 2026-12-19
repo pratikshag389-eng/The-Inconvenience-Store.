@@ -1,3 +1,11 @@
+export type PageId =
+  | 'home'
+  | 'shop'
+  | 'bag'
+  | 'support'
+  | 'about'
+  | 'chaos';
+
 export type AvailabilityStatus =
   | 'Probably Available'
   | 'Mentally Out of Stock'

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Package, RotateCcw, ShoppingBag } from 'lucide-react';
+import { Package, RotateCcw, ShoppingBag, Shuffle } from 'lucide-react';
 import { PRODUCTS } from '../data/catalog';
 import type {
   AvailabilityStatus,
@@ -218,6 +218,16 @@ export function ProductsSection({
   const [moodFilter, setMoodFilter] = useState<'all' | MoodTag>('all');
   const [categoryFilter, setCategoryFilter] = useState<'all' | ProductCategory>('all');
   const [shuffleSeed, setShuffleSeed] = useState(0);
+  const [recommended, setRecommended] = useState<Product | null>(null);
+
+  const pickRandomRecommendation = () => {
+    const pool = recommended
+      ? PRODUCTS.filter((p) => p.id !== recommended.id)
+      : PRODUCTS;
+    const choice = pool[Math.floor(Math.random() * pool.length)];
+    setRecommended(choice);
+    onFilterChaos(`We randomly blamed "${choice.name}" on your destiny.`, 3);
+  };
 
   const filteredProducts = useMemo(() => {
     const list = PRODUCTS.filter((product) => {
@@ -290,24 +300,77 @@ export function ProductsSection({
   return (
     <section
       id="products"
-      className="w-full bg-cream border-b border-plum/15 py-16 lg:py-24"
+      className="w-full bg-cream border-b border-plum/15 py-14 lg:py-20"
     >
       <div className="max-w-[1440px] mx-auto px-4 sm:px-8">
         {/* Section header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
           <div className="space-y-3 max-w-2xl">
             <p className="font-mono text-xs text-mocha uppercase tracking-wider">
-              Section 01 · Unnecessary Catalog
+              Page 02 · The Shop — Things You Absolutely Don&apos;t Need
             </p>
-            <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-plum">
-              Six things you definitely did not wake up needing.
-            </h2>
+            <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-plum">
+              {PRODUCTS.length} campus essentials you definitely did not wake up needing.
+            </h1>
           </div>
-          <p className="text-sm sm:text-base text-plum/75 max-w-md leading-relaxed">
-            Every product has been carefully photographed to look responsible,
-            then wired with buttons that actively discourage you from buying it.
-          </p>
+          <div className="flex flex-col items-start lg:items-end gap-3">
+            <p className="text-sm sm:text-base text-plum/75 max-w-md lg:text-right leading-relaxed">
+              Every product is photographed nicely and guarded by a button that
+              asks you twice before letting you commit.
+            </p>
+            <button
+              type="button"
+              onClick={pickRandomRecommendation}
+              className="inline-flex items-center gap-2 bg-mustard hover:bg-coral text-plum border-2 border-plum sticker-shadow-sm px-4 py-2.5 rounded-md font-display text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Shuffle className="w-4 h-4 shrink-0" />
+              <span>Recommend Something Bad</span>
+            </button>
+          </div>
         </div>
+
+        {recommended && (
+          <div className="bg-lilac/30 border-2 border-plum rounded-xl p-5 mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
+            <div className="flex items-center gap-4 min-w-0">
+              <div className="w-20 aspect-[4/3] rounded-md overflow-hidden border-2 border-plum bg-cream-deep shrink-0">
+                <img
+                  src={recommended.image}
+                  alt={recommended.imageAlt}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="font-mono text-[11px] font-semibold text-mocha uppercase">
+                  Randomly Forced Recommendation
+                </p>
+                <p className="font-display text-lg font-bold text-plum truncate">
+                  {recommended.name} — ₹{recommended.price}
+                </p>
+                <p className="text-xs text-plum/80">
+                  {recommended.botReaction}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => onAddToBag(recommended)}
+                className="inline-flex items-center gap-2 bg-plum hover:bg-mocha text-cream px-4 py-2.5 rounded-md text-xs font-display font-semibold cursor-pointer whitespace-nowrap"
+              >
+                <ShoppingBag className="w-3.5 h-3.5" />
+                <span>Fine, Add It</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setRecommended(null)}
+                className="px-3 py-2.5 rounded-md border border-plum/40 hover:border-plum text-xs font-mono text-plum cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Deliberately unhelpful sort & filter toolbar */}
         <div className="bg-cream-light border-2 border-plum rounded-xl p-5 sm:p-6 mb-12">

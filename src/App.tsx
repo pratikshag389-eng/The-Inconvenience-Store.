@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AboutAndFooter } from './components/AboutAndFooter';
+import { AboutPage } from './components/AboutPage';
+import { ChaosRoomPage } from './components/ChaosRoomPage';
 import { CheckoutModal } from './components/CheckoutModal';
 import { Header } from './components/Header';
-import { HeroSection } from './components/HeroSection';
+import { HomePage } from './components/HomePage';
 import { DramaticPopup, SecretModal, ToastStack } from './components/Overlays';
 import { ProductsSection } from './components/ProductsSection';
 import { RegretBot } from './components/RegretBot';
 import { ShoppingBagSection } from './components/ShoppingBagSection';
+import { SiteFooter } from './components/SiteFooter';
+import { SupportPage } from './components/SupportPage';
 import { COUPONS, DRAMATIC_POPUPS, PRODUCTS } from './data/catalog';
 import type {
   BotMood,
@@ -14,17 +17,28 @@ import type {
   CheckoutStep,
   CompletedOrder,
   DramaticPopupData,
+  PageId,
   Product,
   ToastItem,
 } from './types/store';
 
 const STORAGE_KEY = 'inconvenience_store_state_v1';
+const VALID_PAGES: PageId[] = ['home', 'shop', 'bag', 'support', 'about', 'chaos'];
 
 interface PersistedState {
   cart: CartItem[];
   couponCode: string | null;
   rageLevel: number;
   secretUnlocked: boolean;
+}
+
+function readPageFromHash(): PageId {
+  const cleaned = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+  if (cleaned === 'products') return 'shop';
+  if (VALID_PAGES.includes(cleaned as PageId)) {
+    return cleaned as PageId;
+  }
+  return 'home';
 }
 
 function loadPersistedState(): PersistedState {
@@ -65,6 +79,7 @@ function loadPersistedState(): PersistedState {
 export default function App() {
   const initial = useMemo(() => loadPersistedState(), []);
 
+  const [currentPage, setCurrentPage] = useState<PageId>(() => readPageFromHash());
   const [cart, setCart] = useState<CartItem[]>(initial.cart);
   const [couponCode, setCouponCode] = useState<string | null>(initial.couponCode);
   const [rageLevel, setRageLevel] = useState<number>(initial.rageLevel);
@@ -90,7 +105,17 @@ export default function App() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const toastIdRef = useRef(1);
 
-  // Persist core cart/coupon/rage state across refreshes
+  // Sync browser back/forward with hash routes
+  useEffect(() => {
+    const onHashChange = () => {
+      setCurrentPage(readPageFromHash());
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  // Persist cart, coupon, rage meter across refreshes
   useEffect(() => {
     try {
       const payload: PersistedState = {
@@ -101,7 +126,7 @@ export default function App() {
       };
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
-      // Ignore storage quota / privacy mode errors
+      // Ignore storage errors
     }
   }, [cart, couponCode, rageLevel, secretUnlocked]);
 
@@ -125,6 +150,27 @@ export default function App() {
     setBotMood(mood);
   }, []);
 
+  const navigate = useCallback(
+    (page: PageId) => {
+      setCurrentPage(page);
+      window.location.hash = `#/${page}`;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      if (page === 'bag') {
+        botSpeak("Let's review your questionable decisions.", 'suspicious');
+      } else if (page === 'support') {
+        botSpeak('Nobody knows anything here. Welcome!', 'smug');
+      } else if (page === 'chaos') {
+        botSpeak('Finally, the fun part. Good luck.', 'celebrating');
+      } else if (page === 'about') {
+        botSpeak('Yes, our CEO is genuinely that confused.', 'bored');
+      } else if (page === 'shop') {
+        botSpeak('Try not to buy the hoodie. Actually, try it.', 'judging');
+      }
+    },
+    [botSpeak]
+  );
+
   const triggerDramaticPopup = useCallback(() => {
     const popup = DRAMATIC_POPUPS[popupCursorRef.current % DRAMATIC_POPUPS.length];
     popupCursorRef.current += 1;
@@ -133,7 +179,7 @@ export default function App() {
     botSpeak('Management would like a quick awkward word with you.', 'suspicious');
   }, [bumpRage, botSpeak]);
 
-  // One gentle, dismissible dwell interruption after 22s (never on arrival)
+  // One gentle, dismissible dwell popup after 22s (never on arrival)
   useEffect(() => {
     const timer = window.setTimeout(() => {
       if (!dwellTriggeredRef.current && checkoutStep === 0 && !secretModalOpen) {
@@ -180,13 +226,6 @@ export default function App() {
 
   const total = Math.max(0, subtotal - discount);
 
-  const scrollToSection = useCallback((id: string) => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, []);
-
   const handleLogoClick = () => {
     const next = logoClickCount + 1;
     setLogoClickCount(next);
@@ -198,6 +237,8 @@ export default function App() {
       bumpRage(5);
     } else if (next >= 2) {
       pushToast(`That was click ${next} of 5. Nothing suspicious here.`, 'sass');
+    } else {
+      navigate('home');
     }
   };
 
@@ -349,20 +390,18 @@ export default function App() {
     } catch {
       // Ignore storage errors
     }
-    scrollToSection('home');
+    navigate('home');
   };
 
   return (
     <div className="min-h-screen w-full flex flex-col bg-cream text-plum">
       <Header
+        currentPage={currentPage}
         bagCount={totalBagCount}
         rageLevel={rageLevel}
         logoClickCount={logoClickCount}
+        onNavigate={navigate}
         onLogoClick={handleLogoClick}
-        onOpenBag={() => {
-          botSpeak("Let's review your questionable decisions.", 'suspicious');
-          scrollToSection('bag');
-        }}
         onResetRage={() => {
           setRageLevel(12);
           pushToast('Deep breath accepted. Rage lowered to 12%.', 'success');
@@ -371,43 +410,69 @@ export default function App() {
       />
 
       <main className="flex-1 w-full">
-        <HeroSection
-          onExploreProducts={() => scrollToSection('products')}
-          onOpenBot={() => {
-            setBotOpen(true);
-            botSpeak('You summoned me. Proceed at your own emotional risk.', 'judging');
-          }}
-          onTriggerPopup={triggerDramaticPopup}
-        />
+        {currentPage === 'home' && (
+          <HomePage
+            onNavigate={navigate}
+            onAddToBag={handleAddToBag}
+            onOpenBot={() => {
+              setBotOpen(true);
+              botSpeak('You summoned me. Proceed at your own emotional risk.', 'judging');
+            }}
+            onTriggerPopup={triggerDramaticPopup}
+          />
+        )}
 
-        <ProductsSection
-          quantities={quantities}
-          onAddToBag={handleAddToBag}
-          onFilterChaos={(message, rageBump = 3) => {
-            bumpRage(rageBump);
-            pushToast(message, 'default');
-          }}
-        />
+        {currentPage === 'shop' && (
+          <ProductsSection
+            quantities={quantities}
+            onAddToBag={handleAddToBag}
+            onFilterChaos={(message, rageBump = 3) => {
+              bumpRage(rageBump);
+              pushToast(message, 'default');
+            }}
+          />
+        )}
 
-        <ShoppingBagSection
-          cart={cart}
-          appliedCoupon={appliedCoupon}
-          subtotal={subtotal}
-          discount={discount}
-          total={total}
-          onUpdateQty={handleUpdateQty}
-          onRemoveItem={handleRemoveItem}
-          onApplyCoupon={handleApplyCoupon}
-          onRemoveCoupon={() => setCouponCode(null)}
-          onStartCheckout={handleStartCheckout}
-          onBrowseProducts={() => scrollToSection('products')}
-        />
+        {currentPage === 'bag' && (
+          <ShoppingBagSection
+            cart={cart}
+            appliedCoupon={appliedCoupon}
+            subtotal={subtotal}
+            discount={discount}
+            total={total}
+            onUpdateQty={handleUpdateQty}
+            onRemoveItem={handleRemoveItem}
+            onApplyCoupon={handleApplyCoupon}
+            onRemoveCoupon={() => setCouponCode(null)}
+            onStartCheckout={handleStartCheckout}
+            onBrowseProducts={() => navigate('shop')}
+          />
+        )}
 
-        <AboutAndFooter
-          onResetStore={handleResetStore}
-          onTriggerPopup={triggerDramaticPopup}
-        />
+        {currentPage === 'support' && (
+          <SupportPage
+            onBumpRage={bumpRage}
+            onNotify={pushToast}
+            onBotSpeak={botSpeak}
+          />
+        )}
+
+        {currentPage === 'about' && <AboutPage onNavigate={navigate} />}
+
+        {currentPage === 'chaos' && (
+          <ChaosRoomPage
+            onBumpRage={bumpRage}
+            onNotify={pushToast}
+            onBotSpeak={botSpeak}
+          />
+        )}
       </main>
+
+      <SiteFooter
+        onNavigate={navigate}
+        onResetStore={handleResetStore}
+        onTriggerPopup={triggerDramaticPopup}
+      />
 
       <CheckoutModal
         step={checkoutStep}
@@ -438,8 +503,8 @@ export default function App() {
         onClose={() => setActivePopup(null)}
         onPrimary={() => {
           setActivePopup(null);
-          scrollToSection('products');
-          pushToast('Chaos selected. Scrolling you toward questionable goods.', 'sass');
+          navigate('shop');
+          pushToast('Chaos selected. Taking you to questionable goods.', 'sass');
         }}
       />
 
